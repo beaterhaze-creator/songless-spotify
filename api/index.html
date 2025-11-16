@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Songless Spotify</title>
+</head>
+<body style="background:#020617;color:white;font-family:sans-serif;padding:20px">
+
+<h1>Songless – Spotify Edition</h1>
+<p>Incolla qui una playlist Spotify e gioca!</p>
+
+<input id="playlistInput" style="width:100%;padding:10px" placeholder="https://open.spotify.com/playlist/...">
+<button onclick="loadPlaylist()" style="padding:10px;margin-top:10px">Carica Playlist</button>
+
+<p id="status"></p>
+
+<hr>
+
+<button onclick="newSong()" id="newSongBtn" disabled>Nuova Canzone</button>
+<button onclick="play()" id="playBtn" disabled>Ascolta</button>
+
+<audio id="audio"></audio>
+
+<p>Tentativi: <span id="tries">0</span></p>
+
+<input id="guess" placeholder="Indovina il titolo..." style="padding:10px;width:100%">
+<button onclick="guessSong()" id="guessBtn" disabled>Invia</button>
+
+<p id="result"></p>
+
+<script>
+let API_BASE = ""; // Viene impostata automaticamente da Vercel
+let pool = [];
+let current = null;
+let tries = 0;
+
+function extractId(url){
+  const match = url.match(/playlist\/([A-Za-z0-9]+)/);
+  return match ? match[1] : null;
+}
+
+async function loadPlaylist(){
+  const url = document.getElementById("playlistInput").value.trim();
+  const id = extractId(url);
+
+  if(!id){
+    document.getElementById("status").innerText = "Link playlist non valido";
+    return;
+  }
+
+  document.getElementById("status").innerText = "Carico playlist...";
+
+  const res = await fetch(`/api/playlist?playlistId=${id}`);
+  const data = await res.json();
+
+  pool = data.songs;
+
+  if(pool.length === 0){
+    document.getElementById("status").innerText = "Questa playlist non ha preview audio";
+    return;
+  }
+
+  document.getElementById("status").innerText = `Caricate ${pool.length} canzoni`;
+  document.getElementById("newSongBtn").disabled = false;
+}
+
+function newSong(){
+  tries = 0;
+  document.getElementById("tries").innerText = tries;
+  document.getElementById("result").innerText = "";
+
+  current = pool[Math.floor(Math.random() * pool.length)];
+  document.getElementById("audio").src = current.audioUrl;
+
+  document.getElementById("playBtn").disabled = false;
+  document.getElementById("guessBtn").disabled = false;
+}
+
+function play(){
+  document.getElementById("audio").play();
+}
+
+function guessSong(){
+  const user = document.getElementById("guess").value.trim().toLowerCase();
+  const correct = current.title.toLowerCase();
+
+  tries++;
+  document.getElementById("tries").innerText = tries;
+
+  if(user === correct){
+    document.getElementById("result").innerText = `✔️ Giusto! Era: ${current.title}`;
+  } else {
+    document.getElementById("result").innerText = "❌ Sbagliato, riprova!";
+  }
+}
+</script>
+
+</body>
+</html>
